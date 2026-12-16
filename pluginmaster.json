@@ -1,0 +1,34 @@
+[
+  {
+    "Author": "Asvel",
+    "Name": "FF14投影台&收藏柜整理助手",
+    "InternalName": "ffxiv-dresser-analyze",
+    "AssemblyVersion": "1.0.1.0",
+    "Punchline": "打开投影台整理助手本地网页",
+    "Description": "通过聊天框输入 /dresser 打开投影台整理助手本地网页，只在输入命令后启动本地服务。",
+    "Changelog": "1.0.1：通过第三方插件仓库发布版；修复装备图标不显示，并保持仅在聊天框输入 /dresser 后启动本地网页。",
+    "Tags": [
+      "utility",
+      "glamour"
+    ],
+    "CategoryTags": [
+      "utility"
+    ],
+    "ApplicableVersion": "any",
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "LoadPriority": 0,
+    "CanUnloadAsync": false,
+    "AcceptsFeedback": true,
+    "SupportsProfiles": true,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "RepoUrl": "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo",
+    "DownloadCount": 0,
+    "LastUpdate": 1797437600,
+    "DownloadLinkInstall": "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo/releases/latest/download/ffxiv-dresser-analyze.zip",
+    "DownloadLinkUpdate": "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo/releases/latest/download/ffxiv-dresser-analyze.zip",
+    "DownloadLinkTesting": "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo/releases/latest/download/ffxiv-dresser-analyze.zip"
+  }
+]
