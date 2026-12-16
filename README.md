@@ -7,7 +7,7 @@
 
 1. 在游戏聊天框输入 `/xlplugins` 打开 Dalamud 插件安装器，点击右上角设置（齿轮）。
 2. 进入 **Experimental / 实验性功能**，找到 **Custom Plugin Repositories / 自定义插件仓库 / 第三方插件仓库**，点击 `+`。
-3. 粘贴本仓库的插件索引直链(https://raw.githubusercontent.com/TTxxxz/ffxiv-dresser-analyze-repo/main/pluginmaster.json)，启用并保存。
+3. 粘贴本仓库的插件索引直链 `https://raw.githubusercontent.com/TTxxxz/ffxiv-dresser-analyze-repo/main/pluginmaster.json` ，启用并保存。
 4. 刷新插件列表，搜索 **FF14投影台&收藏柜整理助手**，安装 **v1.0.1.0** 并启用。
 
 ## 使用
