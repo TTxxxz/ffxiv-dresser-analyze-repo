@@ -33,6 +33,17 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Download Dalamud development assemblies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "dalamud-dev.zip"
+          $dalamudHome = Join-Path $env:RUNNER_TEMP "dalamud-dev"
+          Invoke-WebRequest -Uri "https://goatcorp.github.io/dalamud-distrib/latest.zip" -OutFile $archive
+          New-Item -ItemType Directory -Path $dalamudHome -Force | Out-Null
+          Expand-Archive -LiteralPath $archive -DestinationPath $dalamudHome -Force
+          "DALAMUD_HOME=$dalamudHome" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
       - name: Restore Dalamud plugin
         run: dotnet restore plugin/ffxiv-dresser-analyze-plugin.csproj --configfile plugin/NuGet.config
 
