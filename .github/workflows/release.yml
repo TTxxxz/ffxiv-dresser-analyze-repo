@@ -1,0 +1,74 @@
+name: Build and release Dalamud plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore Dalamud plugin
+        run: dotnet restore plugin/ffxiv-dresser-analyze-plugin.csproj --configfile plugin/NuGet.config
+
+      - name: Build and package Dalamud plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          dotnet build plugin/ffxiv-dresser-analyze-plugin.csproj --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw "Dalamud plugin build failed." }
+
+          $releaseDirectory = Join-Path $env:GITHUB_WORKSPACE "plugin/bin/Release"
+          $package = Get-ChildItem $releaseDirectory -Recurse -File -Filter "latest.zip" | Select-Object -First 1
+          if ($null -eq $package) {
+            $package = Get-ChildItem $releaseDirectory -Recurse -File -Filter "*.zip" |
+              Where-Object { $_.Name -notlike "*source*" } |
+              Select-Object -First 1
+          }
+          if ($null -eq $package) {
+            throw "The Dalamud SDK did not produce a plugin ZIP under plugin/bin/Release."
+          }
+
+          Copy-Item $package.FullName (Join-Path $env:GITHUB_WORKSPACE "ffxiv-dresser-analyze.zip") -Force
+          $testDirectory = Join-Path $env:RUNNER_TEMP "plugin-package-check"
+          Expand-Archive -LiteralPath "ffxiv-dresser-analyze.zip" -DestinationPath $testDirectory -Force
+          if (-not (Get-ChildItem $testDirectory -Recurse -Filter "ffxiv-dresser-analyze.dll")) {
+            throw "The generated ZIP does not contain ffxiv-dresser-analyze.dll."
+          }
+          if (-not (Get-ChildItem $testDirectory -Recurse -Filter "ffxiv-dresser-analyze.json")) {
+            throw "The generated ZIP does not contain the Dalamud plugin manifest."
+          }
+          Get-FileHash "ffxiv-dresser-analyze.zip" -Algorithm SHA256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          files: ffxiv-dresser-analyze.zip

@@ -1,0 +1,107 @@
+name: One-time source import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-upstream.yml"
+      - ".source-patch/**"
+      - "plugin/source/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-source:
+    runs-on: windows-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Vendor the pinned upstream source and the supplied Dalamud project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = $env:GITHUB_WORKSPACE
+          $upstream = Join-Path $env:RUNNER_TEMP "ffxiv-dresser-analyze-upstream"
+
+          git clone https://github.com/FreezeNovo/ffxiv-dresser-analyze.git $upstream
+          if ($LASTEXITCODE -ne 0) { throw "Failed to clone the pinned upstream source." }
+          git -C $upstream checkout --detach 1305a627ba22d13150973ed26c6d2c3b4ec95a56
+          if ($LASTEXITCODE -ne 0) { throw "Failed to check out the pinned upstream commit." }
+
+          foreach ($folder in @("client", "web")) {
+            $source = Join-Path $upstream $folder
+            $destination = Join-Path $root $folder
+            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+            robocopy $source $destination /E /NFL /NDL /NJH /NJS /NC /NS
+            if ($LASTEXITCODE -ge 8) { throw "Failed to copy upstream folder: $folder" }
+          }
+          Copy-Item (Join-Path $upstream "LICENSE.txt") (Join-Path $root "LICENSE.txt") -Force
+
+          # Overlay the requested six-section default-expanded behavior.
+          Copy-Item ".source-patch/web/src/views/App.tsx" "web/src/views/App.tsx" -Force
+          Copy-Item ".source-patch/web/src/views/Refresh.tsx" "web/src/views/Refresh.tsx" -Force
+          Copy-Item ".source-patch/web/src/sectionPreferences.ts" "web/src/sectionPreferences.ts" -Force
+          Copy-Item ".source-patch/web/src/app.css" "web/src/app.css" -Force
+
+          # Restore the complete Dalamud project supplied for the current v1.0.1.0 plugin.
+          $parts = 1..4 | ForEach-Object {
+            [System.IO.File]::ReadAllText((Join-Path $root "plugin/source/plugin-source.zip.b64.part$_")).Trim()
+          }
+          $archiveBytes = [Convert]::FromBase64String(($parts -join ""))
+          $archivePath = Join-Path $env:RUNNER_TEMP "plugin-source.zip"
+          [System.IO.File]::WriteAllBytes($archivePath, $archiveBytes)
+          Expand-Archive -LiteralPath $archivePath -DestinationPath (Join-Path $root "plugin") -Force
+
+          # Replace the local-only NuGet feed with the public NuGet.org feed.
+          $nugetConfig = @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+          </configuration>
+          '@
+          [System.IO.File]::WriteAllText((Join-Path $root "plugin/NuGet.config"), $nugetConfig, [System.Text.UTF8Encoding]::new($false))
+
+          # Bump the standalone Dalamud project metadata and point it at this repository.
+          $projectPath = Join-Path $root "plugin/ffxiv-dresser-analyze-plugin.csproj"
+          $project = [System.IO.File]::ReadAllText($projectPath)
+          $project = $project.Replace("<AssemblyVersion>1.0.1.0</AssemblyVersion>", "<AssemblyVersion>1.0.2.0</AssemblyVersion>")
+          $project = $project.Replace("<FileVersion>1.0.1.0</FileVersion>", "<FileVersion>1.0.2.0</FileVersion>")
+          $project = $project.Replace("https://github.com/Asvel/ffxiv-dresser-analyze", "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo")
+          $project = [regex]::Replace($project, "<Changelog>.*?</Changelog>", "<Changelog>1.0.2：六个网页区域默认全部收起，并新增六项独立的默认展开设置。</Changelog>")
+          [System.IO.File]::WriteAllText($projectPath, $project, [System.Text.UTF8Encoding]::new($false))
+
+          # Update in-app source links so the independent project points back here.
+          $programPath = Join-Path $root "client/Program.cs"
+          $program = [System.IO.File]::ReadAllText($programPath)
+          $program = $program.Replace("https://github.com/Asvel/ffxiv-dresser-analyze", "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo")
+          [System.IO.File]::WriteAllText($programPath, $program, [System.Text.UTF8Encoding]::new($false))
+
+          $aboutPath = Join-Path $root "web/src/views/About.tsx"
+          $about = [System.IO.File]::ReadAllText($aboutPath)
+          $about = $about.Replace("https://github.com/Asvel/ffxiv-dresser-analyze", "https://github.com/TTxxxz/ffxiv-dresser-analyze-repo")
+          [System.IO.File]::WriteAllText($aboutPath, $about, [System.Text.UTF8Encoding]::new($false))
+
+          # The upstream import and temporary patch/archive are one-time inputs only.
+          Remove-Item ".source-patch" -Recurse -Force
+          Remove-Item "plugin/source" -Recurse -Force
+          Remove-Item ".github/workflows/import-upstream.yml" -Force
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Vendor complete client, web and Dalamud plugin source"
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "Failed to push the imported source to main." }
+          } else {
+            Write-Host "No source changes to commit."
+          }
