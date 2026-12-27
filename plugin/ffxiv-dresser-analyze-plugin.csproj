@@ -1,0 +1,33 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>ffxiv-dresser-analyze</AssemblyName>
+    <RootNamespace>ffxiv_dresser_analyze_client</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>14.0</LangVersion>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
+    <Changelog>1.0.2：六个网页区域默认全部收起，并新增六项独立的默认展开设置。</Changelog>
+
+    <Author>Asvel</Author>
+    <Name>FF14投影台&amp;收藏柜整理助手</Name>
+    <Punchline>打开投影台整理助手本地网页</Punchline>
+    <Description>通过聊天框输入 /dresser 打开投影台整理助手本地网页，只在输入命令后启动本地服务。</Description>
+    <InternalName>ffxiv-dresser-analyze</InternalName>
+    <ApplicableVersion>any</ApplicableVersion>
+    <DalamudApiLevel>15</DalamudApiLevel>
+    <LoadRequiredState>0</LoadRequiredState>
+    <LoadSync>false</LoadSync>
+    <CanUnloadAsync>false</CanUnloadAsync>
+    <LoadPriority>0</LoadPriority>
+    <Tags>utility;glamour</Tags>
+    <CategoryTags>utility</CategoryTags>
+    <RepoUrl>https://github.com/TTxxxz/ffxiv-dresser-analyze-repo</RepoUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\web\dist\index.html" LogicalName="ffxiv-dresser-analyze.web" />
+  </ItemGroup>
+</Project>

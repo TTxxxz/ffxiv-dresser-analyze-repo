@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "preserve",
+    "types": ["@rsbuild/core/types"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "strictPropertyInitialization": false,
+  },
+  "include": ["src"]
+}
