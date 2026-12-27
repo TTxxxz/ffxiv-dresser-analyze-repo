@@ -1,0 +1,11 @@
+# Build output
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.vs/
+*.user
+*.suo
+
+# Local plugin archives produced during packaging
+ffxiv-dresser-analyze.zip
